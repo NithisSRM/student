@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teams Login Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        /* Header */
+        .dashboard-header {
+            background: linear-gradient(135deg, #f9f9f9, #f0f0f0);
+            color: #1d1d1f;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .dashboard-header h1 {
+            font-weight: 600;
+            font-size: 1.8rem;
+        }
+
+        .dashboard-header p {
+            font-size: 1rem;
+            color: #6e6e73;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            border: none;
+            border-radius: 20px;
+            background: white;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            text-align: center;
+            padding: 1.5rem;
+            min-height: 180px;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .stats-card i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: #0071e3;
+        }
+
+        .stats-card h5 {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #6e6e73;
+        }
+
+        .stats-card h3 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Tabs */
+        .nav-tabs {
+            border-bottom: none;
+            margin-bottom: 1rem;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+            color: #1d1d1f;
+            font-weight: 500;
+            background: #f5f5f7;
+            margin-right: 0.5rem;
+            transition: background 0.2s ease;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: #0071e3;
+            color: white;
+        }
+
+        /* Tables */
+        .table-responsive {
+            border-radius: 15px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .table th {
+            background: #f5f5f7;
+            color: #1d1d1f;
+            font-weight: 600;
+            border: none;
+        }
+
+        .table td {
+            vertical-align: middle;
+            border-color: #f0f0f0;
+        }
+
+        .table tbody tr:hover {
+            background-color: #fafafa;
+        }
+
+        /* Badges */
+        .login-badge {
+            background-color: #34c759;
+        }
+
+        .logout-badge {
+            background-color: #ff3b30;
+        }
+
+        .time-badge {
+            font-size: 0.85em;
+            margin: 2px;
+            padding: 4px 8px;
+            color: white;
+        }
+
+        /* Buttons */
+        .refresh-btn {
+            background: #0071e3;
+            border: none;
+            border-radius: 25px;
+            color: white;
+            padding: 0.5rem 1rem;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.05);
+            background: #005bb5;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-users me-2"></i>Teams Login Dashboard</h1>
+                    <p>Welcome, {{ user.displayName }}!</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn refresh-btn me-2" onclick="refreshData()">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh Data
+                    </button>
+                    <a href="/logout" class="btn btn-outline-dark">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <i class="fas fa-calendar-day"></i>
+                    <h5>Today's Date</h5>
+                    <h3 id="todayDate"></h3>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <i class="fas fa-user-check text-success"></i>
+                    <h5>Logged In Today</h5>
+                    <h3>{{ chat_data.data.logged_in_today|length }}</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <i class="fas fa-user-times text-danger"></i>
+                    <h5>Not Logged In</h5>
+                    <h3>{{ chat_data.data.not_logged_in_today|length }}</h3>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <i class="fas fa-clock text-info"></i>
+                    <h5>Last Updated</h5>
+                    <h3>{{ chat_data.last_updated }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs" id="dashboardTabs">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#logged-in">
+                    Logged In Today ({{ chat_data.data.logged_in_today|length }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#not-logged">
+                    Not Logged In ({{ chat_data.data.not_logged_in_today|length }})
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Logged In -->
+            <div class="tab-pane fade show active" id="logged-in">
+                {% if chat_data.data.logged_in_today %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>User Name</th>
+                                <th onclick="sortTable(1, 'logged-in')" style="cursor:pointer;">
+                                    Login Times <i class="fas fa-sort"></i>
+                                </th>
+                                <th onclick="sortTable(2, 'logged-in')" style="cursor:pointer;">
+                                    Logout Times <i class="fas fa-sort"></i>
+                                </th>
+                                <th>Activity Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in chat_data.data.logged_in_today %}
+                            <tr>
+                                <td><strong>{{ user.display_name }}</strong></td>
+                                <td>
+                                    {% if user.login_times %}
+                                    {% for login_time in user.login_times %}
+                                    <span class="badge login-badge time-badge utc-time">{{ login_time }}</span>
+                                    {% endfor %}
+                                    {% else %}
+                                    <span class="text-muted">No logins</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.logout_times %}
+                                    {% for logout_time in user.logout_times %}
+                                    <span class="badge logout-badge time-badge utc-time">{{ logout_time }}</span>
+                                    {% endfor %}
+                                    {% else %}
+                                    <span class="text-muted">No logouts</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ user.total_logins + user.total_logouts }} activities</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted py-5">No users logged in today</p>
+                {% endif %}
+            </div>
+
+            <!-- Not Logged In -->
+            <div class="tab-pane fade" id="not-logged">
+                {% if chat_data.data.not_logged_in_today %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>User Name</th>
+                                <th>Last Activity Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in chat_data.data.not_logged_in_today %}
+                            <tr>
+                                <td><strong>{{ user.display_name }}</strong></td>
+                                <td>{{ user.last_activity_date }}</td>
+                                <td><span class="badge bg-warning text-dark">Not logged in today</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-success py-5">All users logged in today</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function refreshData() {
+            window.location.reload();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            document.querySelectorAll(".utc-time").forEach(el => {
+                let original = el.textContent.trim();
+
+                let isUTC = /Z$|(\+00:00)$/.test(original);
+
+                if (isUTC) {
+                    let date = new Date(original);
+                    if (!isNaN(date.getTime())) {
+                        let istDate = new Date(date.getTime() + (5.5 * 60 * 60 * 1000));
+                        let hours = istDate.getHours();
+                        let minutes = istDate.getMinutes().toString().padStart(2, '0');
+                        let ampm = hours >= 12 ? 'PM' : 'AM';
+                        let displayHours = (hours % 12) || 12;
+                        el.textContent = `${displayHours}:${minutes} ${ampm}`;
+                    }
+                } else {
+                    el.textContent = original;
+                }
+            });
+        });
+
+        (function showTodayDate() {
+            let today = new Date();
+            let istDate = new Date(today.getTime() + (5.5 * 60 * 60 * 1000));
+            let options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById("todayDate").textContent = istDate.toLocaleDateString('en-IN', options);
+        })();
+
+        function sortTable(colIndex, tableId) {
+            let table = document.querySelector(`#${tableId} table`);
+            let rows = Array.from(table.querySelectorAll("tbody tr"));
+
+            let isAsc = table.getAttribute(`data-sort-${colIndex}`) !== "asc";
+            table.setAttribute(`data-sort-${colIndex}`, isAsc ? "asc" : "desc");
+
+            rows.sort((a, b) => {
+                let aTimes = Array.from(a.cells[colIndex].querySelectorAll(".time-badge")).map(el => parseTime(el.innerText));
+                let bTimes = Array.from(b.cells[colIndex].querySelectorAll(".time-badge")).map(el => parseTime(el.innerText));
+
+                let aValue = colIndex === 1 ? Math.min(...aTimes, Infinity) : Math.max(...aTimes, -Infinity);
+                let bValue = colIndex === 1 ? Math.min(...bTimes, Infinity) : Math.max(...bTimes, -Infinity);
+
+                if (aValue === Infinity) aValue = -1;
+                if (bValue === Infinity) bValue = -1;
+
+                return isAsc ? aValue - bValue : bValue - aValue;
+            });
+
+            rows.forEach(row => table.querySelector("tbody").appendChild(row));
+        }
+
+        function parseTime(timeStr) {
+            let match = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+            if (!match) return Infinity;
+            let hours = parseInt(match[1], 10);
+            let minutes = parseInt(match[2], 10);
+            let ampm = match[3].toUpperCase();
+            if (ampm === "PM" && hours !== 12) hours += 12;
+            if (ampm === "AM" && hours === 12) hours = 0;
+            return hours * 60 + minutes;
+        }
+    </script>
+</body>
+
+</html>
