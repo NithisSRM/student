@@ -5,4 +5,3 @@ REDIRECT_PATH = "/getAToken"
 SCOPE = ["User.Read", "Chat.Read"]
 SESSION_TYPE = "filesystem"
 ENDPOINT = ""
-GOOGLE_SHEET_ID = ""

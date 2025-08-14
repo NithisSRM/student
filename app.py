@@ -444,6 +444,55 @@ def process_messages_for_two_tab_dashboard(messages):
     }
 
 # -----------------------------
+# Weekly Dashboard
+# -----------------------------
+def _aggregate_weekly_data(data):
+    weekly_summary = {}
+    for record in data:
+        user_name = record.get('Display Name')
+        if not user_name:
+            continue
+
+        if user_name not in weekly_summary:
+            weekly_summary[user_name] = {
+                'display_name': user_name,
+                'total_logins': 0,
+                'total_logouts': 0,
+                'days_active': set()
+            }
+
+        try:
+            logins = int(record.get('Total Logins', 0))
+            logouts = int(record.get('Total Logouts', 0))
+        except (ValueError, TypeError):
+            logins = 0
+            logouts = 0
+
+        weekly_summary[user_name]['total_logins'] += logins
+        weekly_summary[user_name]['total_logouts'] += logouts
+        weekly_summary[user_name]['days_active'].add(record.get('Date'))
+
+    for user_name in weekly_summary:
+        weekly_summary[user_name]['days_active_count'] = len(weekly_summary[user_name]['days_active'])
+        del weekly_summary[user_name]['days_active']
+
+    return sorted(list(weekly_summary.values()), key=lambda x: x['display_name'])
+
+@app.route("/weekly_dashboard")
+def weekly_dashboard():
+    if not session.get("user"):
+        return redirect(url_for("login"))
+
+    last_7_days_data = g_sheet.read_last_7_days_data()
+    weekly_summary = _aggregate_weekly_data(last_7_days_data)
+
+    return render_template("weekly_dashboard.html",
+                         user=session["user"],
+                         weekly_summary=weekly_summary,
+                         today_date=datetime.now().strftime('%Y-%m-%d'))
+
+
+# -----------------------------
 # Token Cache Persistence
 # -----------------------------
 def _load_cache():

@@ -4,11 +4,11 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 import os
 import pandas as pd
-from datetime import datetime
+from datetime import datetime, timedelta
 import app_config
 
 # If modifying these scopes, delete the file token.json.
-SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
+SCOPES = ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive']
 
 def get_gspread_client():
     """Shows basic usage of the Sheets API.
@@ -36,24 +36,28 @@ def get_gspread_client():
 
 def write_to_sheet(data):
     """
-    Writes data to a new sheet in the Google Sheet specified by app_config.GOOGLE_SHEET_ID.
-    The sheet is named after the current month and year.
+    Writes data to a Google Sheet named after the current month and year.
+    Creates the spreadsheet if it doesn't exist.
     """
     try:
         client = get_gspread_client()
-        spreadsheet = client.open_by_key(app_config.GOOGLE_SHEET_ID)
-
         now = datetime.now()
-        sheet_name = now.strftime('%B %Y')
+        spreadsheet_name = now.strftime('%b_%Y')  # e.g., Aug_2025
+        worksheet_name = 'Daily Activity'
 
         try:
-            worksheet = spreadsheet.worksheet(sheet_name)
-            # Check if sheet is empty to decide whether to write headers
-            if not worksheet.get_all_values():
+            spreadsheet = client.open(spreadsheet_name)
+        except gspread.SpreadsheetNotFound:
+            spreadsheet = client.create(spreadsheet_name)
+
+        try:
+            worksheet = spreadsheet.worksheet(worksheet_name)
+            if not worksheet.get_all_values(): # It exists but is empty
                 headers = ["Date", "Display Name", "User ID", "Login Times", "Logout Times", "Total Logins", "Total Logouts", "Status"]
                 worksheet.append_row(headers)
         except gspread.WorksheetNotFound:
-            worksheet = spreadsheet.add_worksheet(title=sheet_name, rows="1000", cols="20")
+            # It doesn't exist, so create it and add headers
+            worksheet = spreadsheet.add_worksheet(title=worksheet_name, rows="1000", cols="20")
             headers = ["Date", "Display Name", "User ID", "Login Times", "Logout Times", "Total Logins", "Total Logouts", "Status"]
             worksheet.append_row(headers)
 
@@ -91,7 +95,51 @@ def write_to_sheet(data):
         if rows_to_append:
             worksheet.append_rows(rows_to_append)
 
-        print(f"Data written to sheet '{sheet_name}' successfully.")
+        print(f"Data written to sheet '{worksheet_name}' in spreadsheet '{spreadsheet_name}' successfully.")
 
     except Exception as e:
         print(f"An error occurred: {e}")
+
+
+def read_last_7_days_data():
+    """
+    Reads data from the last 7 days from the relevant monthly Google Sheets.
+    """
+    try:
+        client = get_gspread_client()
+        today = datetime.now()
+        seven_days_ago = today - timedelta(days=7)
+
+        # Determine the spreadsheets to read from
+        months_to_check = set()
+        for i in range(8):  # Check today and the last 7 days
+            date_to_check = today - timedelta(days=i)
+            months_to_check.add(date_to_check.strftime('%b_%Y'))
+
+        all_data = []
+        for spreadsheet_name in months_to_check:
+            try:
+                spreadsheet = client.open(spreadsheet_name)
+                worksheet = spreadsheet.worksheet('Daily Activity')
+                all_data.extend(worksheet.get_all_records())
+            except (gspread.SpreadsheetNotFound, gspread.WorksheetNotFound):
+                # If the sheet or worksheet for a month doesn't exist, just skip it
+                continue
+
+        # Filter the data for the last 7 days
+        last_7_days_data = []
+        for record in all_data:
+            try:
+                record_date_str = record.get('Date')
+                if record_date_str:
+                    record_date = datetime.strptime(record_date_str, '%Y-%m-%d')
+                    if seven_days_ago.date() <= record_date.date() <= today.date():
+                        last_7_days_data.append(record)
+            except (ValueError, TypeError):
+                # Handle cases where the date format is wrong or the 'Date' key is missing
+                continue
+
+        return last_7_days_data
+    except Exception as e:
+        print(f"An error occurred while reading sheet data: {e}")
+        return []
