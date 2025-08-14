@@ -4,6 +4,8 @@ from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 from datetime import datetime, timedelta
 import app_config
+import g_sheet
+from apscheduler.schedulers.background import BackgroundScheduler
 
 CACHE_FILE = 'msal_cache.bin'  # Persistent cache file
 
@@ -100,6 +102,9 @@ def get_and_process_chat_data():
             return {"error": "No messages found", "data": []}
 
         processed_data = process_messages_for_dashboard(messages)
+
+        # Write data to Google Sheet
+        g_sheet.write_to_sheet(processed_data)
 
         return {
             "error": None,
@@ -477,4 +482,7 @@ def _get_token_from_cache(scope=None):
     return None
 
 if __name__ == "__main__":
+    scheduler = BackgroundScheduler()
+    scheduler.add_job(func=get_and_process_chat_data, trigger="interval", days=1)
+    scheduler.start()
     app.run(debug=True, host="localhost", port=5000,use_reloader=False)

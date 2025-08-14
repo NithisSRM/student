@@ -1,0 +1,13 @@
+# IDE and environment files
+.vscode/
+.idea/
+*.pyc
+__pycache__/
+
+# Secrets
+google_credentials.json
+google_token.json
+msal_cache.bin
+
+# Local data files
+messages_data.json
